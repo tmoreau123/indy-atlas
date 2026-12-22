@@ -26,5 +26,5 @@ assert.equal(run('app.members.length'),2);assert.equal(run("app.visits['cannon-m
 run('deleteFilterProfile(app.filterProfiles[0].id)');assert.equal(run('app.filterProfiles.length'),0);
 run("filterState=normalizeFilters({states:['NH','XXX'],disciplines:['invalid'],minTrails:-1,minPercent:1000,includeOlder:'false'})");
 assert.equal(run("filterState.states.join(',')"),'NH');assert.equal(run('filterState.minTrails'),null);assert.equal(run('filterState.minPercent'),null);
-assert.ok(html.includes('rel="manifest"'));assert.ok(html.includes("navigator.serviceWorker.register('./sw.js')"));
+let exported=null;ctx.window.AndroidBridge={exportBackup:(data,name)=>{exported={data:JSON.parse(data),name}}};run('exportData()');assert.equal(exported.data.members.length,2);assert.equal(exported.data.visits['cannon-mountain'].length,1);assert.ok(exported.name.endsWith('.json'));assert.ok(html.includes('rel="manifest"'));assert.ok(html.includes("navigator.serviceWorker.register('./sw.js')"));
 console.log('Filters: PASS (OR/AND, trail/lift thresholds, percentages, missing/stale data, sorting, saved presets, persistence, migration, install hooks)');
