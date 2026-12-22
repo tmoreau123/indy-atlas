@@ -5,6 +5,7 @@ import datetime as dt
 import functools
 import http.server
 import json
+import os
 import threading
 import unittest
 from pathlib import Path
@@ -32,7 +33,7 @@ class BrowserTests(unittest.TestCase):
   cls.thread=threading.Thread(target=cls.server.serve_forever,daemon=True)
   cls.thread.start()
   cls.pw=sync_playwright().start()
-  cls.browser=cls.pw.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+  cls.browser=cls.pw.chromium.launch(headless=True,**({'executable_path':os.environ['CHROMIUM_PATH']} if os.environ.get('CHROMIUM_PATH') else {}),args=['--no-sandbox','--disable-dev-shm-usage'])
   # This container may enforce an enterprise URLBlocklist preventing any navigation.
   # A blocked browser is an unverified test, never a pass.
   probe=cls.browser.new_page()
@@ -85,7 +86,7 @@ class BrowserTests(unittest.TestCase):
    self.assertTrue(card.locator('a.map-quick').get_attribute('href').startswith('https://www.cannonmt.com/'))
    card.locator('.card-name').click()
    page.locator('#detailOverlay').wait_for()
-   page.get_by_role('button',name='Map & trails').click()
+   page.get_by_role('button',name='⌖ Trail maps').click()
    self.assertIn('Resort trail map and open runs',page.locator('#detailOverlay').inner_text())
    self.assertIn('cannonmt.com',page.locator('#detailOverlay a').evaluate_all('(as)=>as.map(a=>a.href).join("|")'))
    page.locator('#closeDetail').click()
@@ -128,6 +129,37 @@ class BrowserTests(unittest.TestCase):
    self.assertIn('Packed powder',page.locator('[data-resort="cannon-mountain"]').inner_text())
    width=page.evaluate('document.documentElement.scrollWidth'),
    self.assertLessEqual(width[0],400)
+   self.assertFalse(errors,errors)
+  finally:ctx.close()
+
+
+ def test_multifilter_saved_profile_and_mobile_modal(self):
+  page,ctx,errors=self.newpage(viewport={'width':390,'height':844})
+  try:
+   self.setup(page,['Skier A','Skier B','Skier C','Skier D'])
+   page.locator('#filterPanel summary').click()
+   page.locator('[data-filter-group="states"][value="NH"]').check()
+   page.locator('[data-filter-group="states"][value="VT"]').check()
+   page.locator('[data-filter-min="minTrails"]').fill('10')
+   page.locator('[data-resort="cannon-mountain"]').wait_for(timeout=8000)
+   self.assertEqual(page.locator('#cardGrid .resort-card').count(),1)
+   page.locator('#filterName').fill('Weekend ski')
+   page.locator('#saveFilter').click()
+   page.locator('#clearFilters').click()
+   self.assertEqual(page.locator('#cardGrid .resort-card').count(),88)
+   page.locator('#savedFilter').select_option(label='Weekend ski')
+   self.assertEqual(page.locator('#cardGrid .resort-card').count(),1)
+   page.reload(wait_until='domcontentloaded')
+   page.locator('[data-resort="cannon-mountain"]').wait_for(timeout=8000)
+   self.assertEqual(page.locator('#cardGrid .resort-card').count(),1)
+   page.locator('[data-resort="cannon-mountain"] [data-open-map]').click()
+   self.assertTrue(page.locator('#closeDetail').is_visible())
+   self.assertTrue(page.locator('#closeDetailBottom').is_visible())
+   box=page.locator('#detailOverlay .modal').bounding_box()
+   self.assertGreaterEqual(box['y'],0)
+   self.assertLessEqual(box['y']+box['height'],844)
+   page.locator('#closeDetailBottom').click()
+   self.assertFalse(page.locator('#detailOverlay').count())
    self.assertFalse(errors,errors)
   finally:ctx.close()
 

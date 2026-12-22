@@ -1,3 +1,14 @@
+# v10 — UX and installation candidate (2026-12-22)
+
+- Faceted multi-select filter groups, thresholds for trails/lifts open and percent, model snowfall and vertical, sort by terrain, persistent named presets.
+- Direct map-tab navigation, 3 verified resort-linked viewers, 17 static map artwork previews, 35 resort-specific source records; remaining resorts use an explicit external official/Indy link.
+- Separate scrollable modal body, compact cards and persistent Back button; native safe-area/IME insets and hardware back.
+- PWA manifest, service worker install hooks, native launcher resources and versionCode 3 / versionName 1.2.0. Same package ID and crew storage schema.
+- Firebase group sync approved in principle but not active in v10. Private records stay local.
+- Regression: non-browser Python tests, client/filter/map VM tests passed locally. Runner E2E browser regression added. APK and device checks pending. Do not replace existing debug APK without exporting backup; signing certificate may differ.
+
+---
+
 # Indy Atlas v9 — automated hosted conditions
 
 - **Fixes data collection / publication wiring:** One GitHub Actions workflow collects Icecoast public XML feeds, verifies an actionable snapshot, and deploys website + conditions JSON together. No manual JSON copying or separate workflow required; runs on initial push, then every two hours.

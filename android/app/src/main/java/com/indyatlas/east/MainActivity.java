@@ -1,6 +1,15 @@
 package com.indyatlas.east;
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Build;
+import android.content.ActivityNotFoundException;
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.widget.FrameLayout;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebChromeClient;
@@ -30,6 +39,7 @@ public class MainActivity extends Activity {
     private WebView browser;
     private ValueCallback<Uri[]> chooser;
     private String pendingExport;
+    private boolean backPending;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         browser=new WebView(this);
@@ -58,7 +68,7 @@ public class MainActivity extends Activity {
                             conn.setInstanceFollowRedirects(true);
                             conn.setConnectTimeout(8000);conn.setReadTimeout(10000);
                             conn.setRequestProperty("Accept", "application/json");
-                            conn.setRequestProperty("User-Agent", "IndyAtlas/9 Android report reader");
+                            conn.setRequestProperty("User-Agent", "IndyAtlas/10 Android report reader");
                             try(InputStream remote=conn.getInputStream()){
                                 if(conn.getResponseCode()!=200)throw new Exception("Reports HTTP "+conn.getResponseCode());
                                 ByteArrayOutputStream payload=new ByteArrayOutputStream();
@@ -84,7 +94,12 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req){
                 Uri uri=req.getUrl();if(HOST.equals(uri.getHost()))return false;
                 if(uri.getScheme()!=null && (uri.getScheme().equals("https") || uri.getScheme().equals("http")) && req.isForMainFrame()){
-                    startActivity(new Intent(Intent.ACTION_VIEW,uri));return true;
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                    } catch (ActivityNotFoundException | SecurityException e) {
+                        Toast.makeText(MainActivity.this, "No browser can open this link", Toast.LENGTH_LONG).show();
+                    }
+                    return true;
                 }
                 return false;
             }
@@ -98,9 +113,58 @@ public class MainActivity extends Activity {
                 catch(Exception ex){chooser=null;return false;}
             }
         });
-        setContentView(browser);
+        setContentViewInsideSystemBars();
         browser.loadUrl(HOME);
     }
+    /**
+     * Android 15 enforces edge-to-edge for targetSdk 35. Keep the actual WebView
+     * viewport outside status/navigation bars, notches and the keyboard rather
+     * than relying on the web page's CSS or hard-coded pixel padding.
+     */
+    private void setContentViewInsideSystemBars() {
+        Window window = getWindow();
+        final int barColor = Color.rgb(7, 28, 42);
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false);
+            window.setStatusBarColor(Color.TRANSPARENT);
+            window.setNavigationBarColor(Color.TRANSPARENT);
+            window.setNavigationBarContrastEnforced(false);
+            FrameLayout safeRoot = new FrameLayout(this);
+            safeRoot.setBackgroundColor(barColor);
+            safeRoot.addView(browser, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            safeRoot.setOnApplyWindowInsetsListener((view, insets) -> {
+                Insets bars = insets.getInsets(WindowInsets.Type.systemBars()
+                    | WindowInsets.Type.displayCutout());
+                Insets ime = insets.getInsets(WindowInsets.Type.ime());
+                view.setPadding(Math.max(bars.left, ime.left),
+                    Math.max(bars.top, ime.top), Math.max(bars.right, ime.right),
+                    Math.max(bars.bottom, ime.bottom));
+                // The native container already applied every relevant inset.
+                return WindowInsets.CONSUMED;
+            });
+            setContentView(safeRoot);
+            WindowInsetsController controller = window.getInsetsController();
+            if (controller != null) {
+                // Dark brand-colored system bar backgrounds need light icons.
+                controller.setSystemBarsAppearance(0,
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+            }
+            safeRoot.requestApplyInsets();
+        } else {
+            // On API 26–29, the default non-edge-to-edge decor already keeps
+            // content outside system bars; do not apply their padding twice.
+            window.setStatusBarColor(barColor);
+            window.setNavigationBarColor(barColor);
+            View decor = window.getDecorView();
+            decor.setSystemUiVisibility(decor.getSystemUiVisibility()
+                & ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                  | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR));
+            setContentView(browser);
+        }
+    }
+
     private class JSBridge{
         @JavascriptInterface public void exportBackup(String data,String filename){
             runOnUiThread(()->{
@@ -122,6 +186,30 @@ public class MainActivity extends Activity {
             } pendingExport=null;
         }
     }
-    @Override public void onBackPressed(){if(browser!=null&&browser.canGoBack())browser.goBack();else super.onBackPressed();}
+    @Override public void onBackPressed() {
+        final WebView view = browser;
+        if (isFinishing() || isDestroyed() || backPending) return;
+        if (view == null) { super.onBackPressed(); return; }
+        backPending = true;
+        // The local app closes a detail/settings/other modal first. Older
+        // bundled dashboards without indyBack() retain the normal back action.
+        String script = "(function(){try{return typeof window.indyBack==='function'"
+            + "&&window.indyBack()===true;}catch(e){return false;}})()";
+        try {
+            view.evaluateJavascript(script, result -> {
+                backPending = false;
+                if (browser != view || isFinishing() || isDestroyed()) return;
+                if ("true".equals(result)) return;
+                navigateBackOrFinish(view);
+            });
+        } catch (RuntimeException ignored) {
+            backPending = false;
+            if (browser == view && !isFinishing() && !isDestroyed()) navigateBackOrFinish(view);
+        }
+    }
+    private void navigateBackOrFinish(WebView view) {
+        if (view.canGoBack()) view.goBack();
+        else super.onBackPressed();
+    }
     @Override protected void onDestroy(){if(browser!=null){browser.destroy();browser=null;}super.onDestroy();}
 }

@@ -1,0 +1,28 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');
+const input=process.argv[2]||path.join(__dirname,'..','index.html');
+let js=fs.readFileSync(input,'utf8').match(/<script>([\s\S]*?)<\/script>/)[1].replace('mount();if(app){loadWeather();loadConditions();}','');
+const doc={getElementById:id=>id==='importFile'?{addEventListener(){}}:null,addEventListener(){},querySelectorAll(){return []}};
+const ctx=vm.createContext({document:doc,window:{addEventListener(){},scrollTo(){}},URL,console,setTimeout,clearTimeout,setInterval:()=>1,Date,AbortController,location:{protocol:'file:'},localStorage:{getItem:()=>null,setItem(){}}});
+vm.runInContext(js,ctx);const run=s=>vm.runInContext(s,ctx);
+run('app=normalize({mapOverrides:{},reports:{},hoursOverrides:{},members:[{id:"s1",name:"Test"}],visits:{},favorites:[],plans:{}})');
+assert.equal(run('RESORTS.length'),88);
+assert.ok(run('mapHTML(rby("waterville-valley-resort"))').includes('iframe title="Interactive ski map'));
+assert.ok(run('mapHTML(rby("jay-peak-resort"))').includes('https://digital.jaypeakresort.com/map/propmap/interactive-trail-map/'));
+assert.ok(run('mapHTML(rby("saddleback-mountain"))').includes('iframe title="Interactive ski map'));
+assert.ok(run('mapHTML(rby("berkshire-east-mountain-resort"))').includes('Static trail map'));
+assert.ok(!run('mapHTML(rby("berkshire-east-mountain-resort"))').includes('<iframe'));
+assert.ok(run('mapHTML(rby("cannon-mountain"))').includes('layout only, not a live opening indicator'));
+assert.ok(!run('mapHTML(rby("cannon-mountain"))').includes('<iframe'));
+assert.ok(run('mapHTML(rby("bethel-village-trails"))').includes('Map not verified'));
+assert.ok(run('mapHTML(rby("bethel-village-trails"))').includes('Open Indy listing'));
+assert.ok(run('cardHTML(rby("cannon-mountain"))').includes('data-open-map'));
+run('window.AndroidBridge={};');
+let native=run('mapHTML(rby("waterville-valley-resort"))');
+assert.ok(!native.includes('<iframe'));
+assert.ok(native.includes('target="_self"'));
+assert.ok(native.includes('phone browser'));
+assert.ok(native.includes('Static trail map'));
+run('app.mapOverrides["waterville-valley-resort"]={interactive:"https://example.com/untrusted"};');
+assert.equal(run('mapUrlFor(rby("waterville-valley-resort"))'),'https://example.com/untrusted');
+assert.ok(!run('mapHTML(rby("waterville-valley-resort"))').includes('<iframe'));
+console.log('Map-specific client regressions PASS (direct viewers, restricted frame, static status label, unknown, native safe fallback, saved URL, 88 records)')

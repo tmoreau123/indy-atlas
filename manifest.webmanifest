@@ -1,7 +1,7 @@
 {
-  "name": "Indy Atlas \u2014 East Coast Ski Dashboard",
+  "name": "Indy Atlas",
   "short_name": "Indy Atlas",
-  "description": "East Coast Indy Pass resort explorer, weather, maps and crew visit planner",
+  "description": "Resort maps, ski conditions and crew visits",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -20,5 +20,6 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "id": "./"
 }

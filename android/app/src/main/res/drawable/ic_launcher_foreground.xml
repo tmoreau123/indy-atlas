@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original Indy Atlas peak-and-snow design. The artwork stays within the 66dp
+     safe zone, preserving the mark under circular and squircle launcher masks. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#B9E68A"
+        android:pathData="M27,67 L48,29 L63,51 L72,37 L81,67 Z" />
+    <path
+        android:fillColor="#E3F9F8"
+        android:pathData="M38,46 L48,29 L55,39 L45,50 Z M63,51 L72,37 L78,48 L73,46 L69,51 Z" />
+    <path
+        android:fillColor="#159A91"
+        android:pathData="M27,67 Q27,66 30,66 L78,66 Q81,66 81,69 L81,70 Q81,73 78,73 L30,73 Q27,73 27,70 Z" />
+</vector>

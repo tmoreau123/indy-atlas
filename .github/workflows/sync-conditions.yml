@@ -35,6 +35,8 @@ jobs:
           python -m unittest discover -s tests -p 'test_autopublish.py' -v
           python -m unittest discover -s tests -p 'test_release_integrity.py' -v
           node tests/client_smoke.cjs
+          node tests/filter_smoke.cjs
+          node tests/map_smoke.cjs
       - name: Restore previous published public snapshot (if available)
         run: |
           if curl -fsSL --max-time 20 "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/conditions.json" -o /tmp/previous-conditions.json; then

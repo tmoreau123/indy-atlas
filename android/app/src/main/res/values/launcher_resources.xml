@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="launcher_background">#103B49</color>
+    <!-- Legacy round-icon fallback. On API 26+ the qualified adaptive resource wins. -->
+    <item type="mipmap" name="ic_launcher_round">@mipmap/ic_launcher</item>
+</resources>

@@ -1,6 +1,6 @@
-# Indy Atlas v9 — Automated East Coast Indy Pass dashboard
+# Indy Atlas v10 — Automated East Coast Indy Pass dashboard
 
-**Release:** Automated collector/deployment implemented and tested with fixtures; **live production provider verification pending** (December 22, 2026). No API key, paid map provider, or user-entered trail counts are required for supported mountains.
+**Release v10 candidate (December 22, 2026):** multi-facet saved filters, improved resort maps, compact mobile layout, web installability, native adaptive launcher and system bar handling. The v9 collector fetched 55 terrain reports on GitHub; Pages publishing and physical-device acceptance still require validation. No API key, paid map provider, or user-entered trail counts are required for supported mountains.
 
 ## What runs by itself
 
@@ -18,7 +18,7 @@ The native Android debug APK project is included. Its GitHub build workflow **in
 ## One-time setup to make live updates actually happen (free)
 
 1. The source is committed in this public repository, including the workflow and Android build.
-2. In the repository's **Settings → Pages**, set **Source: GitHub Actions**. Do **not** select `Deploy from a branch`—v9 publishes via the workflow itself.
+2. In the repository's **Settings → Pages**, set **Source: GitHub Actions**. Do **not** select `Deploy from a branch`—v10 publishes via the workflow itself.
 3. Once files are committed on `main`, the **Auto-collect & publish ski conditions** workflow will start automatically. If the Pages source was set after the initial commit, use **Actions → Auto-collect & publish ski conditions → Run workflow** **once** to bootstrap it. This is initialization, **not a recurring manual task**.
 4. After a successful deployment, your dashboard will be at `https://tmoreau123.github.io/indy-atlas/` (adjust if you used a different repo name). Check its header for the count of fresh terrain reports and timestamp. If no currently available Icecoast reports contain actionable conditions, the collector deliberately blocks deployment and displays the failure in Actions—rather than fabricating open trails.
 5. Android: **Build test APK** is also triggered on push, or can be run under Actions. Download the `indy-atlas-debug-apk` workflow artifact and install the APK after testing it. This is a **test APK**, not signed for Play Store distribution.
@@ -28,6 +28,15 @@ The native Android debug APK project is included. Its GitHub build workflow **in
 ## Standalone HTML is different
 
 `index.html` can be opened locally for visit tracking, but **downloaded `file://` HTML is not the intended live-data deployment**. Browser restrictions may block fetching other websites, and its bundled `conditions.json` intentionally starts empty. Use the GitHub Pages URL or installed hosted PWA for fully automatic refreshes. Optional Android standalone access has an automatic hosted data URL only when built using the included GitHub workflow.
+
+## v10 improvements
+
+- Filters combine OR within a category and AND across categories, with multiple states, ski disciplines, visit/booking/pass status, trail and lift minimums, open percentage, model snowfall and vertical. Unknown data never counts as zero. Terrain thresholds default to fresh reports; optional older/manual reports are marked in the UI.
+- Named filter presets, active filter selections and sorting persist in local device storage and JSON backup. Clear filters does not clear visit records.
+- Clicking Map opens the map tab. Verified resort-linked interactive viewers and static resort-published previews are distinguished; unsupported embeds open the resort website. Named trail statuses are not fabricated.
+- Compact cards and modal scrolling, explicit close/back buttons, Android system-bar safe insets and hardware-back dismissal.
+- Adaptive, round and themed Android app icons; web manifest and service-worker registration allow browser installation after successful Pages publication.
+- Shared private group synchronization is a separately approved Firebase workstream, not active in this version. No crew information is sent to any server by v10.
 
 ## All previously approved features retained
 
