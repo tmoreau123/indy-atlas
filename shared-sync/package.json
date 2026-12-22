@@ -1,0 +1,19 @@
+{
+  "name": "indy-atlas-shared-sync",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/core.test.mjs",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-indy-atlas-sync --config firebase.json 'node --test tests/rules.test.mjs'",
+    "test:all": "npm test && npm run test:rules && npm run test:integration",
+    "test:integration": "firebase emulators:exec --only auth,firestore --project demo-indy-atlas-sync --config firebase.json 'node --test tests/integration.test.mjs'"
+  },
+  "dependencies": {
+    "firebase": "13.5.1"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase-tools": "14.27.0"
+  }
+}
