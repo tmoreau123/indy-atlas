@@ -1,0 +1,51 @@
+name: Indy Atlas - Automatic Snow Conditions and Website
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */2 * * *'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: indy-atlas-public-pages
+  cancel-in-progress: false
+jobs:
+  collect-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Checkout dashboard
+        uses: actions/checkout@v4
+      - name: Python runtime
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify collector and source
+        run: |
+          python -m py_compile scripts/sync_conditions.py scripts/build_site.py
+          python -c "import json,pathlib; s=pathlib.Path('index.html').read_text(); assert 'indy_atlas_east_v2' in s; assert len(json.JSONDecoder().raw_decode(s.split('const RESORTS = ',1)[1])[0])>=65"
+      - name: Collect reported trail, lift, and snow conditions
+        id: collect
+        continue-on-error: true
+        run: python scripts/sync_conditions.py
+      - name: Assemble website and explain provider availability
+        run: |
+          python scripts/build_site.py
+          if [ "${{ steps.collect.outcome }}" != "success" ]; then
+            echo "WARNING: Provider collection failed. Site remains usable; conditions unavailable until next successful run." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          python -c "import json; r=json.load(open('_site/conditions.json')); print('Current report snapshot:',r.get('count',0),'mountains; provider',r.get('status','as reported'))"
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload dashboard + conditions as one versioned artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy dashboard
+        id: deploy
+        uses: actions/deploy-pages@v4
