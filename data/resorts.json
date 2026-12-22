@@ -1,0 +1,442 @@
+[
+  {
+    "id": "belleayre-mountain",
+    "name": "Belleayre Mountain",
+    "state": "NY"
+  },
+  {
+    "id": "berkshire-east-mountain-resort",
+    "name": "Berkshire East Mountain Resort",
+    "state": "MA"
+  },
+  {
+    "id": "bethel-village-trails",
+    "name": "Bethel Village Trails",
+    "state": "ME"
+  },
+  {
+    "id": "big-moose",
+    "name": "Big Moose",
+    "state": "ME"
+  },
+  {
+    "id": "big-rock-mountain",
+    "name": "Big Rock Mountain",
+    "state": "ME"
+  },
+  {
+    "id": "black-mountain-of-maine",
+    "name": "Black Mountain of Maine",
+    "state": "ME"
+  },
+  {
+    "id": "black-mountain-ski-area",
+    "name": "Black Mountain Ski Area",
+    "state": "NH"
+  },
+  {
+    "id": "bolton-valley-resort",
+    "name": "Bolton Valley Resort",
+    "state": "VT"
+  },
+  {
+    "id": "bousquet-mountain",
+    "name": "Bousquet Mountain",
+    "state": "MA"
+  },
+  {
+    "id": "buffalo-ski-club",
+    "name": "Buffalo Ski Club",
+    "state": "NY"
+  },
+  {
+    "id": "burke-mountain",
+    "name": "Burke Mountain",
+    "state": "VT"
+  },
+  {
+    "id": "camden-snow-bowl",
+    "name": "Camden Snow Bowl",
+    "state": "ME"
+  },
+  {
+    "id": "cannon-mountain",
+    "name": "Cannon Mountain",
+    "state": "NH"
+  },
+  {
+    "id": "carters-xc-ski-center",
+    "name": "Carters XC Ski Center",
+    "state": "ME"
+  },
+  {
+    "id": "catamount-mountain-resort",
+    "name": "Catamount Mountain Resort",
+    "state": "MA"
+  },
+  {
+    "id": "catamount-outdoor-family-center",
+    "name": "Catamount Outdoor Family Center",
+    "state": "VT"
+  },
+  {
+    "id": "cazenovia-ski-club",
+    "name": "Cazenovia Ski Club",
+    "state": "NY"
+  },
+  {
+    "id": "dartmouth-skiway",
+    "name": "Dartmouth Skiway",
+    "state": "NH"
+  },
+  {
+    "id": "dry-hill-ski-area",
+    "name": "Dry Hill Ski Area",
+    "state": "NY"
+  },
+  {
+    "id": "eastman-cross-country",
+    "name": "Eastman Cross Country",
+    "state": "NH"
+  },
+  {
+    "id": "fort-kent-outdoor-center",
+    "name": "Fort Kent Outdoor Center",
+    "state": "ME"
+  },
+  {
+    "id": "franconia-village-xc-ski-area",
+    "name": "Franconia Village XC Ski Area",
+    "state": "NH"
+  },
+  {
+    "id": "garnet-hill-xc",
+    "name": "Garnet Hill XC",
+    "state": "NY"
+  },
+  {
+    "id": "gore-mountain",
+    "name": "Gore Mountain",
+    "state": "NY"
+  },
+  {
+    "id": "granite-gorge-mountain-park",
+    "name": "Granite Gorge Mountain Park",
+    "state": "NH"
+  },
+  {
+    "id": "great-glen-trails-outdoor-center",
+    "name": "Great Glen Trails Outdoor Center",
+    "state": "NH"
+  },
+  {
+    "id": "greek-peak-mountain-resort",
+    "name": "Greek Peak Mountain Resort",
+    "state": "NY"
+  },
+  {
+    "id": "hunt-hollow-ski-club",
+    "name": "Hunt Hollow Ski Club",
+    "state": "NY"
+  },
+  {
+    "id": "jackson-xc",
+    "name": "Jackson XC",
+    "state": "NH"
+  },
+  {
+    "id": "jay-peak-resort",
+    "name": "Jay Peak Resort",
+    "state": "VT"
+  },
+  {
+    "id": "king-pine",
+    "name": "King Pine",
+    "state": "NH"
+  },
+  {
+    "id": "lost-valley",
+    "name": "Lost Valley",
+    "state": "ME"
+  },
+  {
+    "id": "magic-mountain",
+    "name": "Magic Mountain",
+    "state": "VT"
+  },
+  {
+    "id": "maple-ski-ridge",
+    "name": "Maple Ski Ridge",
+    "state": "NY"
+  },
+  {
+    "id": "mcintyre-ski-area",
+    "name": "McIntyre Ski Area",
+    "state": "NH"
+  },
+  {
+    "id": "middlebury-snowbowl",
+    "name": "Middlebury Snowbowl",
+    "state": "VT"
+  },
+  {
+    "id": "mohawk-mountain",
+    "name": "Mohawk Mountain",
+    "state": "CT"
+  },
+  {
+    "id": "mt-van-hoevenberg",
+    "name": "Mt Van Hoevenberg",
+    "state": "NY"
+  },
+  {
+    "id": "mt-abram",
+    "name": "Mt. Abram",
+    "state": "ME"
+  },
+  {
+    "id": "mt-pisgah",
+    "name": "Mt. Pisgah",
+    "state": "NY"
+  },
+  {
+    "id": "northern-maine-community-trails",
+    "name": "Northern Maine Community Trails",
+    "state": "ME"
+  },
+  {
+    "id": "oak-hill-outdoor-center",
+    "name": "Oak Hill Outdoor Center",
+    "state": "NH"
+  },
+  {
+    "id": "osceola-tug-hill-xc-ski-center",
+    "name": "Osceola Tug Hill XC Ski Center",
+    "state": "NY"
+  },
+  {
+    "id": "pats-peak",
+    "name": "Pats Peak",
+    "state": "NH"
+  },
+  {
+    "id": "paul-smiths-college-visitor-interpretive-center",
+    "name": "Paul Smith's College Visitor Interpretive Center",
+    "state": "NY"
+  },
+  {
+    "id": "peek-n-peak",
+    "name": "Peek \u2018n Peak",
+    "state": "NY"
+  },
+  {
+    "id": "powder-ridge",
+    "name": "Powder Ridge",
+    "state": "CT"
+  },
+  {
+    "id": "quarry-road-trails",
+    "name": "Quarry Road Trails",
+    "state": "ME"
+  },
+  {
+    "id": "ragged-mountain",
+    "name": "Ragged Mountain",
+    "state": "NH"
+  },
+  {
+    "id": "rangeley-lakes-trail-center",
+    "name": "Rangeley Lakes Trail Center",
+    "state": "ME"
+  },
+  {
+    "id": "rikert-nordic-center",
+    "name": "Rikert Nordic Center",
+    "state": "VT"
+  },
+  {
+    "id": "saddleback-mountain",
+    "name": "Saddleback Mountain",
+    "state": "ME"
+  },
+  {
+    "id": "saskadena-six-ski-area",
+    "name": "Saskadena Six Ski Area",
+    "state": "VT"
+  },
+  {
+    "id": "scotts-cobble-nordic-center",
+    "name": "Scotts Cobble Nordic Center",
+    "state": "NY"
+  },
+  {
+    "id": "skaneateles-ski-club",
+    "name": "Skaneateles Ski Club",
+    "state": "NY"
+  },
+  {
+    "id": "sleepy-hollow",
+    "name": "Sleepy Hollow",
+    "state": "VT"
+  },
+  {
+    "id": "smugglers-notch-resort",
+    "name": "Smugglers' Notch Resort",
+    "state": "VT"
+  },
+  {
+    "id": "snow-ridge",
+    "name": "Snow Ridge",
+    "state": "NY"
+  },
+  {
+    "id": "swain-resort",
+    "name": "Swain Resort",
+    "state": "NY"
+  },
+  {
+    "id": "tenney-mountain",
+    "name": "Tenney Mountain",
+    "state": "NH"
+  },
+  {
+    "id": "titus-mountain",
+    "name": "Titus Mountain",
+    "state": "NY"
+  },
+  {
+    "id": "trapp-family-lodge",
+    "name": "Trapp Family Lodge",
+    "state": "VT"
+  },
+  {
+    "id": "veterans-memorial-recreation-area",
+    "name": "Veterans Memorial Recreation Area",
+    "state": "NH"
+  },
+  {
+    "id": "waterville-valley-resort",
+    "name": "Waterville Valley Resort",
+    "state": "NH"
+  },
+  {
+    "id": "west-mountain",
+    "name": "West Mountain",
+    "state": "NY"
+  },
+  {
+    "id": "whaleback-mountain",
+    "name": "Whaleback Mountain",
+    "state": "NH"
+  },
+  {
+    "id": "whiteface-mountain",
+    "name": "Whiteface Mountain",
+    "state": "NY"
+  },
+  {
+    "id": "winter4kids",
+    "name": "Winter4Kids",
+    "state": "NJ"
+  },
+  {
+    "id": "woodstock-nordic-center",
+    "name": "Woodstock Nordic Center",
+    "state": "VT"
+  },
+  {
+    "id": "bear-creek",
+    "name": "Bear Creek",
+    "state": "PA"
+  },
+  {
+    "id": "blue-knob-all-season-resort",
+    "name": "Blue Knob All Season Resort",
+    "state": "PA"
+  },
+  {
+    "id": "bryce-resort",
+    "name": "Bryce Resort",
+    "state": "VA"
+  },
+  {
+    "id": "canaan-valley",
+    "name": "Canaan Valley",
+    "state": "WV"
+  },
+  {
+    "id": "cataloochee-ski-area",
+    "name": "Cataloochee Ski Area",
+    "state": "NC"
+  },
+  {
+    "id": "hatley-pointe",
+    "name": "Hatley Pointe",
+    "state": "NC"
+  },
+  {
+    "id": "high-point-xc-ski-center",
+    "name": "High Point XC Ski Center",
+    "state": "NJ"
+  },
+  {
+    "id": "massanutten-resort",
+    "name": "Massanutten Resort",
+    "state": "VA"
+  },
+  {
+    "id": "montage-mountain",
+    "name": "Montage Mountain",
+    "state": "PA"
+  },
+  {
+    "id": "ober-mountain",
+    "name": "Ober Mountain",
+    "state": "TN"
+  },
+  {
+    "id": "shawnee-mountain-ski-area",
+    "name": "Shawnee Mountain Ski Area",
+    "state": "PA"
+  },
+  {
+    "id": "ski-big-bear",
+    "name": "Ski Big Bear",
+    "state": "PA"
+  },
+  {
+    "id": "ski-sawmill",
+    "name": "Ski Sawmill",
+    "state": "PA"
+  },
+  {
+    "id": "spring-mountain-adventures",
+    "name": "Spring Mountain Adventures",
+    "state": "PA"
+  },
+  {
+    "id": "tussey-mountain",
+    "name": "Tussey Mountain",
+    "state": "PA"
+  },
+  {
+    "id": "white-grass-ski-touring",
+    "name": "White Grass Ski Touring",
+    "state": "WV"
+  },
+  {
+    "id": "wintergreen",
+    "name": "Wintergreen",
+    "state": "VA"
+  },
+  {
+    "id": "winterplace-ski-resort",
+    "name": "Winterplace Ski Resort",
+    "state": "WV"
+  },
+  {
+    "id": "wisp",
+    "name": "Wisp",
+    "state": "MD"
+  }
+]

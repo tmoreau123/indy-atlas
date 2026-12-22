@@ -1,51 +1,55 @@
-name: Indy Atlas - Automatic Snow Conditions and Website
+name: Auto-collect & publish ski conditions
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
   workflow_dispatch:
   schedule:
+    # UTC; automatic two-hour update, non-top-of-hour reduces GitHub scheduler delays
     - cron: '23 */2 * * *'
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
-  group: indy-atlas-public-pages
+  group: indy-atlas-pages
   cancel-in-progress: false
 jobs:
-  collect-and-deploy:
+  collect-and-publish:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.publish.outputs.page_url }}
     steps:
-      - name: Checkout dashboard
+      - name: Checkout application
         uses: actions/checkout@v4
-      - name: Python runtime
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Verify collector and source
+      - name: Verify collector and preserved application state
         run: |
-          python -m py_compile scripts/sync_conditions.py scripts/build_site.py
-          python -c "import json,pathlib; s=pathlib.Path('index.html').read_text(); assert 'indy_atlas_east_v2' in s; assert len(json.JSONDecoder().raw_decode(s.split('const RESORTS = ',1)[1])[0])>=65"
-      - name: Collect reported trail, lift, and snow conditions
-        id: collect
-        continue-on-error: true
-        run: python scripts/sync_conditions.py
-      - name: Assemble website and explain provider availability
+          python -m unittest discover -s tests -p 'test_feed.py' -v
+          python -m unittest discover -s tests -p 'test_pipeline.py' -v
+          python -m unittest discover -s tests -p 'test_autopublish.py' -v
+          python -m unittest discover -s tests -p 'test_release_integrity.py' -v
+          node tests/client_smoke.cjs
+      - name: Restore previous published public snapshot (if available)
         run: |
-          python scripts/build_site.py
-          if [ "${{ steps.collect.outcome }}" != "success" ]; then
-            echo "WARNING: Provider collection failed. Site remains usable; conditions unavailable until next successful run." >> "$GITHUB_STEP_SUMMARY"
+          if curl -fsSL --max-time 20 "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/conditions.json" -o /tmp/previous-conditions.json; then
+            python -c "import json,pathlib,shutil; p=pathlib.Path('/tmp/previous-conditions.json'); d=json.loads(p.read_text()); assert d.get('schema') == 1 and isinstance(d.get('reports'),dict); shutil.copyfile(p,'conditions.json')" || true
           fi
-          python -c "import json; r=json.load(open('_site/conditions.json')); print('Current report snapshot:',r.get('count',0),'mountains; provider',r.get('status','as reported'))"
+      - name: Fetch current resort reports automatically
+        run: python scripts/sync_conditions.py
+      - name: Validate actual report coverage and stage published site
+        run: python scripts/build_site.py
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload dashboard + conditions as one versioned artifact
+      - name: Upload validated site snapshot
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
-      - name: Deploy dashboard
-        id: deploy
+      - name: Publish site and refreshed conditions
+        id: publish
         uses: actions/deploy-pages@v4
