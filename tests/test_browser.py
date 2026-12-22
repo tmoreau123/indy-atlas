@@ -47,7 +47,7 @@ class BrowserTests(unittest.TestCase):
    probe.close()
  @classmethod
  def tearDownClass(cls):
-  cls.browser.close();cls.pw.stop();cls.server.shutdown()
+  cls.browser.close();cls.pw.stop();cls.server.shutdown();cls.server.server_close()
  def newpage(self,snapshot=GOOD_SNAPSHOT,viewport={'width':1370,'height':930}):
   context=self.browser.new_context(viewport=viewport,accept_downloads=True)
   page=context.new_page();errors=[]
@@ -96,7 +96,7 @@ class BrowserTests(unittest.TestCase):
    self.assertEqual(page.evaluate('JSON.parse(localStorage.getItem("indy_atlas_east_v2")).reportSnapshotUrl'),'https://example.github.io/indy/conditions.json')
    page.reload(wait_until='domcontentloaded')
    self.assertEqual(page.locator('#groupCard .avatar').count(),4)
-   self.assertEqual(page.locator('#cardGrid .resort-card').count(),65)
+   self.assertEqual(page.locator('#cardGrid .resort-card').count(),1) # Saved search survives reload in v10
    self.assertFalse(errors,errors)
   finally:ctx.close()
 
@@ -160,6 +160,30 @@ class BrowserTests(unittest.TestCase):
    self.assertLessEqual(box['y']+box['height'],844)
    page.locator('#closeDetailBottom').click()
    self.assertFalse(page.locator('#detailOverlay').count())
+   self.assertFalse(errors,errors)
+  finally:ctx.close()
+
+
+ def test_visit_export_import_preserves_data(self):
+  page,ctx,errors=self.newpage()
+  try:
+   self.setup(page,['Skier A','Skier B','Skier C','Skier D'])
+   page.locator('#search').fill('Cannon')
+   page.locator('[data-resort="cannon-mountain"] .card-name').click()
+   page.get_by_role('button',name='✓ Visits & plans').click()
+   page.locator('#visitForm input[name="skier"]').first.check()
+   page.locator('#visitForm button[type="submit"]').click()
+   page.locator('#closeDetail').click()
+   with page.expect_download() as info:
+    page.locator('#exportBtn').click()
+   path=info.value.path()
+   data=json.loads(path.read_text())
+   self.assertEqual(len(data['members']),4)
+   self.assertEqual(len(data['visits']['cannon-mountain']),1)
+   page.on('dialog',lambda dialog: dialog.accept())
+   page.locator('#importFile').set_input_files(path)
+   page.locator('[data-resort="cannon-mountain"]').wait_for(timeout=8000)
+   self.assertEqual(page.evaluate('JSON.parse(localStorage.getItem("indy_atlas_east_v2")).visits["cannon-mountain"].length'),1)
    self.assertFalse(errors,errors)
   finally:ctx.close()
 
