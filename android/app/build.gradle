@@ -7,8 +7,8 @@ android {
         applicationId 'com.indyatlas.east'
         minSdk 26
         targetSdk 35
-        versionCode 3
-        versionName '1.2.0'
+        versionCode 4
+        versionName '1.3.0'
         // GitHub workflow injects the public Pages snapshot URL. No secret/API key needed.
         def publicReports = (System.getenv('INDY_ATLAS_CONDITIONS_URL') ?: '').trim()
         if(publicReports && !publicReports.startsWith('https://')) throw new GradleException('Reports URL must use HTTPS')

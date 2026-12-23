@@ -1,3 +1,12 @@
+# v10.1 — Terrain comparisons (2026-12-22)
+
+- Multiple nonoverlapping ranges for reported open trails and vertical drop, combined using OR within a group and AND across groups.
+- Two-level sorting, unknown-last ordering, persisted presets and backward-compatible custom minimums.
+- Published total trail difficulty counts or percentages, with linked provenance, explicit combined advanced and unavailable data. No inferred current open difficulty breakdown.
+- Existing storage key, visit data, Android package and maps retained. New Android version 1.3.0/versionCode 4.
+
+---
+
 # v10 — UX and installation candidate (2026-12-22)
 
 - Faceted multi-select filter groups, thresholds for trails/lifts open and percent, model snowfall and vertical, sort by terrain, persistent named presets.

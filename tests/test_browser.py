@@ -164,6 +164,84 @@ class BrowserTests(unittest.TestCase):
   finally:ctx.close()
 
 
+ def test_trail_and_vertical_ranges_sort_presets_on_mobile(self):
+  # Distinct counts and a deliberate primary-sort tie; stale and missing values
+  # must not enter open-trail ranges. All numbers are synthetic test data.
+  def report(trails,lifts,stale=False):
+   return dict(REPORT,trails={'open':trails,'total':97},lifts={'open':lifts,'total':9},freshness='stale' if stale else 'fresh')
+  snapshot=dict(GOOD_SNAPSHOT,reports={
+   'cannon-mountain':report(5,3),'jay-peak-resort':report(5,6),
+   'saddleback-mountain':report(10,4),'berkshire-east-mountain-resort':report(0,0),
+   'big-moose':report(6,2,True),'belleayre-mountain':report(None,1)
+  })
+  page,ctx,errors=self.newpage(snapshot=snapshot,viewport={'width':390,'height':844})
+  try:
+   self.setup(page,['Skier A','Skier B'])
+   page.locator('[data-resort="cannon-mountain"]').get_by_text('5 / 97',exact=True).wait_for(timeout=8000)
+   page.locator('#filterPanel summary').click()
+   def choose(group,value,checked=True):
+    inp=page.locator(f'[data-filter-group="{group}"][value="{value}"]')
+    inp.set_checked(checked)
+   def ids():
+    return page.locator('#cardGrid [data-resort]').evaluate_all('(cards)=>cards.map(r=>r.dataset.resort)')
+   for value in ('0','1-5','6-10'):
+    choose('trailRanges',value)
+   page.locator('#sortBy').select_option('trails')
+   page.locator('#sortThen').select_option('lifts')
+   self.assertEqual(ids(),['saddleback-mountain','jay-peak-resort','cannon-mountain','berkshire-east-mountain-resort'])
+   self.assertTrue(page.locator('#sortThen option[value="trails"]').is_disabled())
+   choose('verticalRanges','1000-1499')
+   choose('verticalRanges','2000-2499')
+   self.assertEqual(len(ids()),4)
+   choose('states','NH')
+   choose('states','MA')
+   choose('states','ME')
+   self.assertEqual(ids(),['saddleback-mountain','cannon-mountain','berkshire-east-mountain-resort'])
+   page.locator('[data-filter-min="minTrails"]').fill('5')
+   self.assertEqual(ids(),['saddleback-mountain','cannon-mountain'])
+   self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),400)
+   page.locator('#filterName').fill('Intervals and terrain')
+   page.locator('#saveFilter').click()
+   page.locator('#clearFilters').click()
+   self.assertEqual(len(ids()),88)
+   self.assertEqual(page.locator('#sortThen').input_value(),'none')
+   page.locator('#savedFilter').select_option(label='Intervals and terrain')
+   self.assertEqual(ids(),['saddleback-mountain','cannon-mountain'])
+   self.assertEqual(page.locator('#sortBy').input_value(),'trails')
+   self.assertEqual(page.locator('#sortThen').input_value(),'lifts')
+   page.reload(wait_until='domcontentloaded')
+   page.locator('[data-resort="cannon-mountain"]').wait_for(timeout=8000)
+   self.assertEqual(ids(),['saddleback-mountain','cannon-mountain'])
+   self.assertEqual(page.locator('#sortThen').input_value(),'lifts')
+   self.assertTrue(page.locator('[data-filter-group="trailRanges"][value="0"]').is_checked())
+   self.assertTrue(page.locator('[data-filter-group="verticalRanges"][value="1000-1499"]').is_checked())
+   self.assertEqual(page.locator('[data-filter-min="minTrails"]').input_value(),'5')
+   self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),400)
+   self.assertFalse(errors,errors)
+  finally:ctx.close()
+
+
+ def test_difficulty_catalog_detail_distinguishes_totals_and_live(self):
+  page,ctx,errors=self.newpage(viewport={'width':390,'height':844})
+  try:
+   self.setup(page,['Skier A'])
+   page.locator('#search').fill('Saddleback')
+   card=page.locator('[data-resort="saddleback-mountain"]')
+   self.assertIn('published trail counts',card.inner_text())
+   self.assertIn('23',card.locator('.difficulty-values').inner_text())
+   card.locator('.card-name').click()
+   panel=page.locator('.difficulty-panel')
+   self.assertTrue(panel.is_visible())
+   self.assertIn('not currently open',panel.inner_text())
+   self.assertIn('No verified live difficulty split',panel.inner_text())
+   self.assertEqual(panel.locator('.difficulty-values').count(),2)
+   self.assertTrue(panel.locator('a[href="https://www.saddlebackmaine.com/the-stats/"]').count())
+   page.locator('#closeDetail').click()
+   page.locator('#search').fill('Berkshire East')
+   self.assertIn('published %',page.locator('[data-resort="berkshire-east-mountain-resort"]').inner_text())
+   self.assertFalse(errors,errors)
+  finally:ctx.close()
+
  def test_visit_export_import_preserves_data(self):
   page,ctx,errors=self.newpage()
   try:

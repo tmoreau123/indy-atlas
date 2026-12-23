@@ -1,6 +1,14 @@
-# Indy Atlas v10 — Automated East Coast Indy Pass dashboard
+# Indy Atlas v10.1 — Automated East Coast Indy Pass dashboard
 
 **Release v10 candidate (December 22, 2026):** multi-facet saved filters, improved resort maps, compact mobile layout, web installability, native adaptive launcher and system bar handling. The v9 collector fetched 55 terrain reports on GitHub; Pages publishing and physical-device acceptance still require validation. No API key, paid map provider, or user-entered trail counts are required for supported mountains.
+
+## v10.1: selectable ranges, two-level sorting, terrain mix
+
+- Check any combination of open-trail intervals (0, 1–5, 6–10, 11–20, 21–30, 31–50, 51–75, 76–100, 101+) and vertical-drop intervals (under 500 ft through 3,000+ ft). Ranges are inclusive and do not overlap. Unknown open counts and missing vertical are not treated as zero.
+- Sort by most open trails or lifts, then optionally tie-break by the other metric. Missing or stale terrain sorts after known terrain by default. Saved filters remember both sorts and all selections; earlier custom minimums are preserved.
+- The terrain mix shows published green/beginner, blue/intermediate, black/advanced and double-black information. Exact published trail counts and terrain percentages are visibly distinguished; combined advanced categories are marked, missing values remain unknown. The source and date are available in mountain details. The Icecoast public feed does not provide live trail-level difficulty data, so current open trails by rating are not estimated.
+- Maintain the sourced catalog in `data/trail_difficulty.json` and run `python scripts/embed_difficulty.py` to update both clients. Static terrain mix is independent of the automated trail/lift report.
+- Android package remains unchanged, versionCode 4/versionName 1.3.0. Export a backup before replacing test APKs; signing keys may differ. Hosted website updates without reinstalling.
 
 ## What runs by itself
 

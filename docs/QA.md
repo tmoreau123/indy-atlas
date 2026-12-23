@@ -30,3 +30,11 @@
 ## Repository deployment candidate update
 
 December 22, 2026: live collection from the public Icecoast XML directory succeeded (3,106 published feeds; 60 matching Indy destinations, 55 reporting trail or lift counts, 51 fresh terrain records, 4 stale, 0 surface descriptions, 0 request failures). Provider accuracy still requires spot checks. Original source snapshot remains intentionally blank in Git; the workflow collects and publishes current observations. Independent review identified cross-run retention and Android API compatibility issues; the workflow now attempts to restore the previously published snapshot and Android uses a bounded buffered reader compatible with API 26. All 18 non-browser Python tests and the client smoke test rerun passed. Local Chromium launch is unavailable. Live GitHub Pages deployment and APK build/install still need verification.
+
+
+## v10.1 terrain comparison acceptance (2026-12-22)
+
+- Actual Node client, filter, and map regressions passed, including an independent new range/preset test: partition endpoints, logical OR/AND, valid zero vs stale/missing, unknown-last sorting, secondary tie-break, backward compatibility and old visit preservation.
+- All 19 non-browser Python tests passed including exact 65-resort difficulty catalog coverage, data provenance, valid ranges and identical Android/web clients.
+- Difficulty data: 65/65 alpine and mixed areas have source-linked published terrain breakdowns (15 counts, 50 percentages). Only six separate advanced/expert categories; remaining entries expose a combined advanced figure. Published inventories may differ; never infer per-difficulty open counts. 23 Nordic-only destinations are distinguished.
+- New actual browser regression cases check mobile controls, sorting, saved presets, reload, overflow and terrain difficulty UI. Local Chromium binary absent; GitHub Actions acceptance required. Physical-device Android install remains unverified.
