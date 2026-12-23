@@ -1,3 +1,11 @@
+# v10.2 — Native Android launcher (2026-12-23)
+
+- Requests a native pinned shortcut using the existing launcher artwork and activity, not a Chrome PWA. Buttons on onboarding and dashboard. Launcher support and actual acceptance depend on device.
+- Native WebView blocks remote frames from accessing the native bridge. Open official interactive map links in the browser if embedding is unavailable.
+- APK version 1.4.0/versionCode 5. Group records and storage key unchanged. Firebase sync and permanent release signing are pending.
+
+---
+
 # v10.1 — Terrain comparisons (2026-12-22)
 
 - Multiple nonoverlapping ranges for reported open trails and vertical drop, combined using OR within a group and AND across groups.

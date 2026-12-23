@@ -3,8 +3,11 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.os.Build;
 import android.content.ActivityNotFoundException;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.graphics.drawable.Icon;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -35,6 +38,7 @@ import java.util.Map;
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://"+HOST+"/assets/index.html";
+    private static final String HOME_SHORTCUT_ID = "indy-atlas-home";
     private static final int IMPORT_CODE=1101, EXPORT_CODE=1102;
     private WebView browser;
     private ValueCallback<Uri[]> chooser;
@@ -55,9 +59,10 @@ public class MainActivity extends Activity {
                 Uri uri=request.getUrl();
                 if(!HOST.equals(uri.getHost()))return null;
                 String path=uri.getPath();
-                if(path==null||!path.startsWith("/assets/"))return null;
+                if(!isTrustedLocalAsset(uri)||path==null||!path.startsWith("/assets/"))
+                    return blockedAsset();
                 String name=path.substring("/assets/".length());
-                if(name.isEmpty() || name.contains(".."))return null;
+                if(name.isEmpty() || name.contains(".."))return blockedAsset();
                 try{
                     // Same-origin automatic snow report sync. Android fetches the hosted public
                     // conditions.json as a WebView IO request, bypassing browser CORS without
@@ -88,12 +93,26 @@ public class MainActivity extends Activity {
                     }
                     InputStream in=getAssets().open(name);
                     String mime=name.endsWith(".html")?"text/html":name.endsWith(".webmanifest")?"application/manifest+json":name.endsWith(".js")?"application/javascript":name.endsWith(".json")?"application/json":name.endsWith(".png")?"image/png":"text/plain";
+                    if ("text/html".equals(mime)) {
+                        // Android's JavascriptInterface is exposed to every frame.
+                        // Native maps use the external browser, so no remote HTML
+                        // frames are necessary. Enforce this at the document level,
+                        // including srcdoc/data/blob frames and embedded objects.
+                        Map<String,String> headers = new HashMap<>();
+                        headers.put("Content-Security-Policy",
+                            "frame-src 'none'; child-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+                        return new WebResourceResponse(mime,"UTF-8",200,"OK",headers,in);
+                    }
                     return new WebResourceResponse(mime,"UTF-8",in);
                 }catch(Exception e){return new WebResourceResponse("text/plain","UTF-8",404,"Not found",java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));}
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req){
-                Uri uri=req.getUrl();if(HOST.equals(uri.getHost()))return false;
-                if(uri.getScheme()!=null && (uri.getScheme().equals("https") || uri.getScheme().equals("http")) && req.isForMainFrame()){
+                // Do not allow any sub-frame to navigate while a native bridge is
+                // installed. The packaged dashboard is the only HTML app surface.
+                if (!req.isForMainFrame()) return true;
+                Uri uri=req.getUrl();
+                if(isTrustedLocalAsset(uri))return false;
+                if(uri.getScheme()!=null && (uri.getScheme().equals("https") || uri.getScheme().equals("http"))){
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, uri));
                     } catch (ActivityNotFoundException | SecurityException e) {
@@ -101,7 +120,7 @@ public class MainActivity extends Activity {
                     }
                     return true;
                 }
-                return false;
+                return true;
             }
         });
         browser.setWebChromeClient(new WebChromeClient(){
@@ -115,6 +134,55 @@ public class MainActivity extends Activity {
         });
         setContentViewInsideSystemBars();
         browser.loadUrl(HOME);
+    }
+
+    private static boolean isTrustedLocalAsset(Uri uri) {
+        String path = uri.getPath();
+        return "https".equals(uri.getScheme()) && HOST.equals(uri.getHost())
+            && uri.getUserInfo() == null && (uri.getPort() == -1 || uri.getPort() == 443)
+            && path != null && path.startsWith("/assets/") && !path.contains("..");
+    }
+
+    private static WebResourceResponse blockedAsset() {
+        return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",
+            java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
+    }
+
+    /** Native Android 8+ home screen shortcut; the launcher decides availability
+     * and shows its own confirmation. This opens the APK, never Chrome. */
+    private void requestHomeScreenShortcut() {
+        if (isFinishing() || isDestroyed()) return;
+        try {
+            ShortcutManager manager = getSystemService(ShortcutManager.class);
+            if (manager == null || !manager.isRequestPinShortcutSupported()) {
+                Toast.makeText(this,
+                    "This home screen launcher does not support in-app pinning. Use your launcher’s app drawer.",
+                    Toast.LENGTH_LONG).show();
+                return;
+            }
+            Intent launch = new Intent(this, MainActivity.class)
+                .setAction(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            ShortcutInfo shortcut = new ShortcutInfo.Builder(this, HOME_SHORTCUT_ID)
+                .setShortLabel(getString(R.string.app_name))
+                .setLongLabel(getString(R.string.app_name))
+                .setIcon(Icon.createWithResource(this, R.mipmap.ic_launcher))
+                .setIntent(launch)
+                .build();
+            // true means the launcher accepted the request, not that the shortcut
+            // has actually been pinned. The user may still cancel.
+            boolean requested = manager.requestPinShortcut(shortcut, null);
+            Toast.makeText(this, requested
+                ? "Follow the home screen confirmation, if prompted."
+                : "Your launcher could not accept the shortcut request.",
+                Toast.LENGTH_LONG).show();
+        } catch (RuntimeException e) {
+            android.util.Log.w("IndyAtlas", "Launcher pin request unavailable", e);
+            Toast.makeText(this,
+                "Could not request a home screen shortcut. Try again from the open app.",
+                Toast.LENGTH_LONG).show();
+        }
     }
     /**
      * Android 15 enforces edge-to-edge for targetSdk 35. Keep the actual WebView
@@ -166,6 +234,9 @@ public class MainActivity extends Activity {
     }
 
     private class JSBridge{
+        @JavascriptInterface public void requestHomeScreenShortcut(){
+            runOnUiThread(MainActivity.this::requestHomeScreenShortcut);
+        }
         @JavascriptInterface public void exportBackup(String data,String filename){
             runOnUiThread(()->{
                 pendingExport=data;

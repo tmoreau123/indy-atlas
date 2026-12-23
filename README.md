@@ -1,3 +1,7 @@
+## v10.2 Android launcher update
+
+The native APK now offers **Add to home screen** both before setup and in the dashboard. This requests a real Android launcher shortcut, with launcher confirmation where supported. It is not a Chrome installation. Test APKs may have different signing certificates: export an optional crew backup, then uninstall the previous APK if Android refuses an update. Import the JSON after installing. A permanent private release signing key is required for seamless future updates; never publish the key. Shared cloud groups are not active in this build.
+
 # Indy Atlas v10.1 — Automated East Coast Indy Pass dashboard
 
 **Release v10 candidate (December 22, 2026):** multi-facet saved filters, improved resort maps, compact mobile layout, web installability, native adaptive launcher and system bar handling. The v9 collector fetched 55 terrain reports on GitHub; Pages publishing and physical-device acceptance still require validation. No API key, paid map provider, or user-entered trail counts are required for supported mountains.

@@ -48,9 +48,10 @@ class BrowserTests(unittest.TestCase):
  @classmethod
  def tearDownClass(cls):
   cls.browser.close();cls.pw.stop();cls.server.shutdown();cls.server.server_close()
- def newpage(self,snapshot=GOOD_SNAPSHOT,viewport={'width':1370,'height':930}):
+ def newpage(self,snapshot=GOOD_SNAPSHOT,viewport={'width':1370,'height':930},native_bridge=False):
   context=self.browser.new_context(viewport=viewport,accept_downloads=True)
   page=context.new_page();errors=[]
+  if native_bridge: context.add_init_script('window.pinRequests=0; window.AndroidBridge={requestHomeScreenShortcut:()=>{window.pinRequests++;}};')
   page.on('pageerror',lambda e:errors.append(str(e)))
   def route(req):
    if req.request.url.endswith('/conditions.json') or '/conditions.json?' in req.request.url:
@@ -68,6 +69,24 @@ class BrowserTests(unittest.TestCase):
   for i,name in enumerate(people[1:]):page.locator('[data-name]').nth(i).fill(name)
   page.locator('#createBtn').click()
   page.locator('#cardGrid .resort-card').first.wait_for(timeout=7000)
+
+ def test_native_pin_button_on_welcome_and_dashboard(self):
+  page,ctx,errors=self.newpage(viewport={'width':390,'height':844},native_bridge=True)
+  try:
+   page.locator('#pinHomeWelcome').click()
+   self.assertEqual(page.evaluate('window.pinRequests'),1)
+   self.setup(page,['Skier A'])
+   self.assertEqual(page.locator('#installBtn').inner_text(),'Add to home screen')
+   page.locator('#installBtn').click()
+   self.assertEqual(page.evaluate('window.pinRequests'),2)
+   self.assertFalse(errors,errors)
+  finally:ctx.close()
+  page,ctx,errors=self.newpage()
+  try:
+   self.assertFalse(page.locator('#pinHomeWelcome').is_visible())
+   self.setup(page,['Skier A'])
+   self.assertEqual(page.locator('#installBtn').inner_text(),'Install app')
+  finally:ctx.close()
 
  def test_four_person_setup_and_auto_snapshot_map_and_persistence(self):
   page,ctx,errors=self.newpage()
