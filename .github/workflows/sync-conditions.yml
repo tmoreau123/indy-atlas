@@ -52,6 +52,11 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      # The GitHub artifact API can be briefly eventually consistent after upload.
+      # Avoid 0-artifact race in deploy-pages; do not rerun the same failed job,
+      # because a rerun can create a duplicate github-pages artifact.
+      - name: Let Pages artifact metadata become available
+        run: sleep 20
       - name: Publish site and refreshed conditions
         id: publish
         uses: actions/deploy-pages@v4
