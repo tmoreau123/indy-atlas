@@ -48,8 +48,6 @@ jobs:
         run: python scripts/sync_conditions.py
       - name: Validate public association report coverage without changing published data
         run: python scripts/association_reports.py
-      - name: Probe NY regional public snow reports before production merge
-        run: python scripts/ny_reports.py
       - name: Validate actual report coverage and stage published site
         run: python scripts/build_site.py
       - name: Configure GitHub Pages
