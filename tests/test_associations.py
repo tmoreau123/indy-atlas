@@ -23,6 +23,25 @@ class AssociationTests(unittest.TestCase):
   self.assertTrue(rows["jay-peak-resort"]["observedAt"].endswith("+00:00"))
  def test_no_imaginary_status(self):
   self.assertEqual(parse_page("<h3>Cannon Mountain</h3><p>Something else</p>","Ski NH",NOW),{})
+ def test_nordic_current_and_obsolete(self):
+  html="""<h3>Great Glen Trails</h3><p>Reopen 12/26</p><p>Last Updated: 12.23.2026 1:13pm</p>
+  <h3>Eastman Cross Country</h3><p>Opening Soon for Snow Sports</p><p>Last Updated: 03.16.2026 1:59pm</p>"""
+  rows=parse_page(html,"Ski NH Nordic",NOW)
+  self.assertIn("great-glen-trails-outdoor-center",rows)
+  self.assertIn("reopen",rows["great-glen-trails-outdoor-center"]["operational"].lower())
+  self.assertNotIn("eastman-cross-country",rows)
+ def test_unverified_counts_do_not_masquerade_as_fresh(self):
+  old={"trails":{"open":None,"total":30},"lifts":{"open":None,"total":6},
+       "surface":None,"observedAt":"2026-12-23T21:00:00+00:00",
+       "provider":"Icecoast","freshness":"fresh"}
+  newer={"trails":{"open":0,"total":None},"lifts":{"open":0,"total":None},
+         "surface":"Machine Groomed","observedAt":None,"provider":"SKI NY",
+         "providerUrl":"https://www.iskiny.com/mountains/snow-reports/adirondacks-region/",
+         "freshness":"unavailable"}
+  row=combine(old,newer)
+  self.assertEqual(row["trails"]["open"],0)
+  self.assertTrue(row["terrainUnverified"])
+  self.assertTrue(row["surfaceUnverified"])
  def test_merge_preserves_newer_counts(self):
   old={"trails":{"open":20,"total":30},"lifts":{"open":4,"total":6},
        "surface":None,"observedAt":"2026-12-23T21:00:00+00:00",

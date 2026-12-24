@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 
 EASTERN = ZoneInfo("America/New_York")
 SOURCES = {"Ski NH": "https://www.skinh.com/conditions?resortType=AL",
+           "Ski NH Nordic": "https://www.skinh.com/conditions?resortType=XC",
            "Ski Vermont": "https://skivermont.com/conditions"}
 NH = {"Attitash Mountain":None,"Bretton Woods":None,"Cannon Mountain":"cannon-mountain",
 "Cranmore Mountain Resort":None,"Crotched Mountain":None,"Dartmouth Skiway":"dartmouth-skiway",
@@ -17,6 +18,12 @@ NH = {"Attitash Mountain":None,"Bretton Woods":None,"Cannon Mountain":"cannon-mo
 "Ragged Mountain Resort":"ragged-mountain","Tenney Mountain":"tenney-mountain",
 "Waterville Valley Resort":"waterville-valley-resort","Whaleback Mountain":"whaleback-mountain",
 "Wildcat Mountain":None}
+NORDIC_NH = {
+ "Eastman Cross Country":"eastman-cross-country",
+ "Franconia Village XC Ski Center":"franconia-village-xc-ski-area",
+ "Great Glen Trails":"great-glen-trails-outdoor-center",
+ "Jackson Ski Touring Foundation":"jackson-xc"
+}
 VT = {"Bolton Valley":"bolton-valley-resort","Brattleboro Ski Hill":None,
 "Bromley Mountain Resort":None,"Burke Mountain Resort":"burke-mountain",
 "Jay Peak":"jay-peak-resort","Killington":None,"Lyndon Outing Club":None,"Mad River Glen":None,
@@ -79,6 +86,9 @@ def parse_one(segment,source,now):
     obs=observation(segment)
     if obs and (obs-now).total_seconds()>3600:return None
     age=(now-obs).total_seconds() if obs else None
+    # Winter-status observations older than two weeks cannot describe current
+    # resort operations. This avoids obsolete spring "Opening soon" notices.
+    if age is not None and age>14*86400:return None
     freshness="fresh" if age is not None and -3600<=age<=86400 else "stale" if age is not None else "unavailable"
     trails,lifts=counts(segment,"Trails"),counts(segment,"Lifts")
     m=re.search(r"\bConditions\s*:\s*([A-Za-z][A-Za-z /&-]{2,55})(?=\s+(?:Last Updated|Last Check|New Snow|Snow Report|Snowfall|Base:)|$)",segment,re.I)
@@ -101,7 +111,7 @@ def parse_page(html,source,now=None):
     now=now or dt.datetime.now(dt.timezone.utc)
     parser=Blocks();parser.feed(html)
     lines=parser.lines()
-    alias={norm(k):v for k,v in (NH if source=="Ski NH" else VT).items()}
+    alias={norm(k):v for k,v in ((NH | NORDIC_NH) if source.startswith("Ski NH") else VT).items()}
     positions=[(i,alias[norm(line)]) for i,line in enumerate(lines) if norm(line) in alias]
     reports={}
     for i,(pos,resort_id) in enumerate(positions):
@@ -136,7 +146,14 @@ def is_newer(x,y):
 
 def combine(base,incoming):
     """Merge only fresher counts. A web-page fetch is not a resort update timestamp."""
-    if not base:return incoming.copy()
+    if not base:
+        out=incoming.copy()
+        if (incoming.get("trails",{}).get("open") is not None or
+            incoming.get("lifts",{}).get("open") is not None) and not incoming.get("observedAt"):
+            out["terrainUnverified"]=True
+        if incoming.get("surface") and not incoming.get("observedAt"):
+            out["surfaceUnverified"]=True
+        return out
     out=base.copy()
     newer=bool(incoming.get("observedAt") and is_newer(incoming["observedAt"],base.get("observedAt")))
     for field in ("trails","lifts"):
@@ -149,6 +166,7 @@ def combine(base,incoming):
     if incoming.get("surface") and (not base.get("surface") or newer):
         out["surfaceSource"]=incoming["provider"]
         out["surfaceSourceUrl"]=incoming["providerUrl"]
+        out["surfaceUnverified"]=not bool(incoming.get("observedAt"))
     # Preserve the trail observation time when an association reports only
     # surface or a reopening notice. Never make older counts appear freshly checked.
     count_updated=any(
@@ -160,6 +178,8 @@ def combine(base,incoming):
         out["operationalObservedAt"]=incoming.get("observedAt")
         out["operationalSource"]=incoming.get("provider")
         out["operationalSourceUrl"]=incoming.get("providerUrl")
+    if count_updated:
+        out["terrainUnverified"]=not bool(incoming.get("observedAt"))
     if newer and count_updated:
         for field in ("freshness","observedAt","acceptedAt","provider","providerUrl"):
             out[field]=incoming[field]
