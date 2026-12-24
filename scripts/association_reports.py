@@ -151,8 +151,11 @@ def combine(base,incoming):
         if (incoming.get("trails",{}).get("open") is not None or
             incoming.get("lifts",{}).get("open") is not None) and not incoming.get("observedAt"):
             out["terrainUnverified"]=True
-        if incoming.get("surface") and not incoming.get("observedAt"):
-            out["surfaceUnverified"]=True
+        if incoming.get("surface"):
+            out["surfaceUnverified"]=not bool(incoming.get("observedAt"))
+            out["surfaceObservedAt"]=incoming.get("observedAt")
+            out["surfaceSource"]=incoming.get("provider")
+            out["surfaceSourceUrl"]=incoming.get("providerUrl")
         return out
     out=base.copy()
     newer=bool(incoming.get("observedAt") and is_newer(incoming["observedAt"],base.get("observedAt")))
@@ -166,6 +169,7 @@ def combine(base,incoming):
     if incoming.get("surface") and (not base.get("surface") or newer):
         out["surfaceSource"]=incoming["provider"]
         out["surfaceSourceUrl"]=incoming["providerUrl"]
+        out["surfaceObservedAt"]=incoming.get("observedAt")
         out["surfaceUnverified"]=not bool(incoming.get("observedAt"))
     # Preserve the trail observation time when an association reports only
     # surface or a reopening notice. Never make older counts appear freshly checked.

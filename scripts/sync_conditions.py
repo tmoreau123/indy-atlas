@@ -231,6 +231,17 @@ def main():
         print(f'SKI NY merged: {len(ny_rows)} reports; errors={ny_errors}',flush=True)
     except Exception as exc:
         print(f'Nonfatal SKI NY feed failure: {type(exc).__name__} {str(exc)[:160]}',flush=True)
+    # Supplement only with dated public source data when crawl policy permits.
+    try:
+        from skicentral_reports import fetch_all as fetch_skicentral_reports
+        supplemental,supplement_errors=fetch_skicentral_reports()
+        for resort_id,report in supplemental.items():
+            if resort_id in approved_ids:
+                rows[resort_id]=merge_public_report(rows.get(resort_id),report)
+                association_added=True
+        print(f'SkiCentral merged: {len(supplemental)} reports; errors={supplement_errors}',flush=True)
+    except Exception as exc:
+        print(f'Nonfatal SkiCentral feed failure: {type(exc).__name__} {str(exc)[:160]}',flush=True)
     if not rows or (len(errors)==len(jobs) and not association_added):
         # A fully failed source should not rewrite the snapshot timestamp as current.
         raise SystemExit('All matched feeds failed: prior snapshot unchanged')
@@ -241,7 +252,7 @@ def main():
     if actionable==0:
         raise SystemExit('No actionable mountain conditions in source feeds; refusing empty deployment')
     output={'schema':1,'generatedAt':now, 'coverage':{'terrain':terrain,'surface':surface,'actionable':actionable},
-            'source':'Icecoast public XML + Ski NH, Ski Vermont and SKI NY public reports',
+            'source':'Icecoast XML + Ski NH, Ski Vermont, SKI NY and permitted SkiCentral state reports',
             'sourceDocs':'https://icecoast.us/docs/reference/feeds/directory',
             'count':len(rows),'successful':len(rows)-len(errors), 'matched':len(jobs),
             'failed':len(errors),'totalResorts':len(resorts),'reports':rows}

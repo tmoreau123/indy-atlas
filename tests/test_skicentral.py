@@ -19,6 +19,9 @@ class SkiCentralTests(unittest.TestCase):
   self.assertEqual(rows["waterville-valley-resort"]["surface"],"Packed Powder")
   self.assertEqual(rows["cannon-mountain"]["freshness"],"fresh")
   self.assertIsNone(rows["cannon-mountain"]["trails"]["open"])
+ def test_three_day_cutoff(self):
+  html="""<a>Cannon Mountain</a><p>Last updated 2026-12-20 12:00:00</p><div>Primary Surface Conditions: | Machine Groomed</div>"""
+  self.assertEqual(parse_page(html,"newhampshire",NOW),{})
  def test_old_report_rejected(self):
   html="""<a>Cannon Mountain</a><p>Last updated 2026-03-23 12:00:00</p><div>Primary Surface Conditions: | Machine Groomed</div>"""
   self.assertEqual(parse_page(html,"newhampshire",NOW),{})

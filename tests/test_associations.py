@@ -30,6 +30,17 @@ class AssociationTests(unittest.TestCase):
   self.assertIn("great-glen-trails-outdoor-center",rows)
   self.assertIn("reopen",rows["great-glen-trails-outdoor-center"]["operational"].lower())
   self.assertNotIn("eastman-cross-country",rows)
+ def test_surface_source_timestamp_is_preserved(self):
+  old={"trails":{"open":10,"total":20},"lifts":{"open":2,"total":4},
+       "surface":None,"observedAt":"2026-12-23T22:00:00+00:00","provider":"Icecoast"}
+  incoming={"trails":{"open":None,"total":None},"lifts":{"open":None,"total":None},
+           "surface":"Packed Powder","observedAt":"2026-12-23T20:00:00+00:00",
+           "provider":"SkiCentral","providerUrl":"https://www.skicentral.com/"}
+  row=combine(old,incoming)
+  self.assertEqual(row["trails"]["open"],10)
+  self.assertEqual(row["surface"],"Packed Powder")
+  self.assertEqual(row["surfaceSource"],"SkiCentral")
+  self.assertEqual(row["surfaceObservedAt"],"2026-12-23T20:00:00+00:00")
  def test_unverified_counts_do_not_masquerade_as_fresh(self):
   old={"trails":{"open":None,"total":30},"lifts":{"open":None,"total":6},
        "surface":None,"observedAt":"2026-12-23T21:00:00+00:00",

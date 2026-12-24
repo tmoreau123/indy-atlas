@@ -87,13 +87,13 @@ def parse_page(html,state,now=None):
         except ValueError:
             continue
         age=(now-observed.astimezone(dt.timezone.utc)).total_seconds()
-        if not -3600<=age<=14*86400:continue
+        if not -3600<=age<=72*3600:continue
         # Only confirmed published surface/state values, never inferred from weather.
         surface=surface_value(subset)
         closed=bool(re.search(r"\bClosed for Snow Sports\b",s,re.I))
-        reopen=re.search(r"\bPlan To Open\s*:?\s*([^|]{5,110})",s,re.I)
+        reopening=next((line.strip(" |:")[:120] for line in subset if "Plan To Open" in line),None)
         operational=("Closed for snow sports" if closed else None)
-        if reopen:operational=("Closed; "+reopen.group(0).strip()) if closed else reopen.group(0).strip()
+        if reopening:operational=("Closed; "+reopening) if closed else reopening
         if not (surface or operational):continue
         stamp=observed.astimezone(dt.timezone.utc).isoformat(timespec="seconds")
         rows[rid]={"trails":{"open":None,"total":None},"lifts":{"open":None,"total":None},
