@@ -20,6 +20,18 @@ class NYReportsTests(unittest.TestCase):
   self.assertEqual(r["greek-peak-mountain-resort"]["lifts"]["open"],2)
   self.assertIsNone(r["greek-peak-mountain-resort"]["observedAt"])
   self.assertEqual(r["greek-peak-mountain-resort"]["freshness"],"unavailable")
+ def test_actual_public_html_inline_label_values(self):
+  html="""<h4>Gore Mt.</h4><p>We will be closed Thursday</p><div>Current Conditions</div>
+  <div>Surface ConditionsFrozen Granular / Loose Granular</div>
+  <div>Lifts Open: Day0</div><div>Trails Open0</div><a>View Mountain</a>
+  <h4>Mt. Van Hoevenberg XC</h4><div>Surface ConditionsMachine Groomed</div>
+  <div>Lifts Open: Day-</div><div>Trails Open0</div><a>View Mountain</a>"""
+  rows=parse_region(html,"https://www.iskiny.com/mountains/snow-reports/adirondacks-region/",NOW)
+  self.assertEqual(rows["gore-mountain"]["surface"],"Frozen Granular / Loose Granular")
+  self.assertEqual(rows["gore-mountain"]["trails"]["open"],0)
+  self.assertEqual(rows["gore-mountain"]["lifts"]["open"],0)
+  self.assertEqual(rows["mt-van-hoevenberg"]["surface"],"Machine Groomed")
+  self.assertIsNone(rows["mt-van-hoevenberg"]["lifts"]["open"])
  def test_dont_infer_unrelated_resort(self):
   html="""<h4>Hunter Mt.</h4><p>Open</p><p>Trails Open</p><p>8</p><a>View Mountain</a>"""
   self.assertEqual(parse_region(html,"https://www.iskiny.com/mountains/snow-reports/catskills-region/",NOW),{})

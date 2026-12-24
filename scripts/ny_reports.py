@@ -28,9 +28,17 @@ NAMES={
 ALIAS={norm(name):resort_id for name,resort_id in NAMES.items()}
 
 def value_after(lines,label):
-    target=norm(label)
+    target=label.casefold()
     for i,line in enumerate(lines):
-        if norm(line)==target:
+        clean=line.strip()
+        if clean.casefold().startswith(target):
+            # The SKI NY production HTML renders paired <span> labels and
+            # <span> values with no whitespace separator. Example:
+            # "Surface ConditionsFrozen Granular / Loose Granular".
+            inline=clean[len(label):].strip(" :\\t")
+            if inline and inline not in ("-", "–", "N/A", "n/a"):
+                return inline
+            if inline in ("-", "–", "N/A", "n/a"):return None
             for next_line in lines[i+1:i+4]:
                 value=next_line.strip()
                 if value and value not in ("-", "–", "N/A", "n/a"):
@@ -93,11 +101,6 @@ def fetch_all():
         try:
             req=urllib.request.Request(url,headers={"User-Agent":"IndyAtlas/10.2 public report client","Accept":"text/html"})
             with urllib.request.urlopen(req,timeout=16) as response:raw=response.read(1400000)
-            # Diagnostics restricted to the public report's labels, for adapter QA.
-            if region == "adirondacks-region/":
-                p=Blocks(); p.feed(raw.decode("utf-8","replace")); lines=p.lines()
-                contexts=[lines[max(0,i-1):min(len(lines),i+4)] for i,l in enumerate(lines) if "Surface Conditions" in l][:4]
-                print(f"NY parser label samples: {contexts}",flush=True)
             data=parse_region(raw.decode("utf-8","replace"),url)
             rows.update(data)
             print(f"SKI NY {region}: {len(data)} reports, {sum(bool(x.get('surface')) for x in data.values())} surface",flush=True)
