@@ -205,7 +205,21 @@ def main():
                 if isinstance(prior,dict):
                     retained={**prior, 'freshness':'stale', 'snapshotError':'Previous report retained after upstream feed failure'}
                     rows[id]=retained
-    if not rows or len(errors)==len(jobs):
+    # Add current public state-association observations (nonfatal if source unavailable).
+    # The association pages supplement public XML: no API key or manual entry.
+    association_added = False
+    try:
+        from association_reports import fetch_all as fetch_association_reports, combine as merge_public_report
+        secondary, secondary_errors = fetch_association_reports()
+        approved_ids = {r['id'] for r in resorts}
+        for resort_id, report in secondary.items():
+            if resort_id in approved_ids:
+                rows[resort_id] = merge_public_report(rows.get(resort_id), report)
+                association_added = True
+        print(f'Association merged: {len(secondary)} reports; errors={secondary_errors}',flush=True)
+    except Exception as exc:
+        print(f'Nonfatal association feed error: {type(exc).__name__} {str(exc)[:180]}',flush=True)
+    if not rows or (len(errors)==len(jobs) and not association_added):
         # A fully failed source should not rewrite the snapshot timestamp as current.
         raise SystemExit('All matched feeds failed: prior snapshot unchanged')
     terrain=sum(1 for x in rows.values() if x.get('trails',{}).get('open') is not None or x.get('lifts',{}).get('open') is not None)
@@ -215,7 +229,7 @@ def main():
     if actionable==0:
         raise SystemExit('No actionable mountain conditions in source feeds; refusing empty deployment')
     output={'schema':1,'generatedAt':now, 'coverage':{'terrain':terrain,'surface':surface,'actionable':actionable},
-            'source':'Icecoast documented public mountain XML feeds',
+            'source':'Icecoast public XML + Ski NH and Ski Vermont public association reports',
             'sourceDocs':'https://icecoast.us/docs/reference/feeds/directory',
             'count':len(rows),'successful':len(rows)-len(errors), 'matched':len(jobs),
             'failed':len(errors),'totalResorts':len(resorts),'reports':rows}

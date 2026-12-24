@@ -149,7 +149,18 @@ def combine(base,incoming):
     if incoming.get("surface") and (not base.get("surface") or newer):
         out["surfaceSource"]=incoming["provider"]
         out["surfaceSourceUrl"]=incoming["providerUrl"]
-    if newer:
+    # Preserve the trail observation time when an association reports only
+    # surface or a reopening notice. Never make older counts appear freshly checked.
+    count_updated=any(
+        incoming.get(field,{}).get("open") is not None and
+        (base.get(field,{}).get("open") is None or newer)
+        for field in ("trails","lifts")
+    )
+    if incoming.get("operational") and (not base.get("operational") or newer):
+        out["operationalObservedAt"]=incoming.get("observedAt")
+        out["operationalSource"]=incoming.get("provider")
+        out["operationalSourceUrl"]=incoming.get("providerUrl")
+    if newer and count_updated:
         for field in ("freshness","observedAt","acceptedAt","provider","providerUrl"):
             out[field]=incoming[field]
     return out
