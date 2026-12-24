@@ -34,6 +34,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_pipeline.py' -v
           python -m unittest discover -s tests -p 'test_autopublish.py' -v
           python -m unittest discover -s tests -p 'test_release_integrity.py' -v
+          python -m unittest discover -s tests -p 'test_associations.py' -v
           node tests/client_smoke.cjs
           node tests/filter_smoke.cjs
           node tests/map_smoke.cjs
@@ -44,6 +45,8 @@ jobs:
           fi
       - name: Fetch current resort reports automatically
         run: python scripts/sync_conditions.py
+      - name: Validate public association report coverage without changing published data
+        run: python scripts/association_reports.py
       - name: Validate actual report coverage and stage published site
         run: python scripts/build_site.py
       - name: Configure GitHub Pages
