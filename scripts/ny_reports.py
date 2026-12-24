@@ -93,6 +93,11 @@ def fetch_all():
         try:
             req=urllib.request.Request(url,headers={"User-Agent":"IndyAtlas/10.2 public report client","Accept":"text/html"})
             with urllib.request.urlopen(req,timeout=16) as response:raw=response.read(1400000)
+            # Diagnostics restricted to the public report's labels, for adapter QA.
+            if region == "adirondacks-region/":
+                p=Blocks(); p.feed(raw.decode("utf-8","replace")); lines=p.lines()
+                contexts=[lines[max(0,i-1):min(len(lines),i+4)] for i,l in enumerate(lines) if "Surface Conditions" in l][:4]
+                print(f"NY parser label samples: {contexts}",flush=True)
             data=parse_region(raw.decode("utf-8","replace"),url)
             rows.update(data)
             print(f"SKI NY {region}: {len(data)} reports, {sum(bool(x.get('surface')) for x in data.values())} surface",flush=True)
