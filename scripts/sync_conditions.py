@@ -13,6 +13,9 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from zoneinfo import ZoneInfo
+
+EASTERN = ZoneInfo("America/New_York")
 
 ROOT = Path(__file__).resolve().parents[1]
 DIR = 'https://api.icecoast.us/api/v1/feeds/mountains.xml'
@@ -141,6 +144,33 @@ def parse_feed(root):
     return out
 
 
+def daily_trail_high(previous, observations, now):
+    """Keep a single positive observation, never a sum or an inferred all-day zero."""
+    best = None
+    for point in [previous.get('dailyTrailHigh'), *(
+        {**(row.get('trails') or {}), 'observedAt': row.get('observedAt'),
+         'provider': row.get('provider')}
+        for row in observations
+        if row.get('freshness') == 'fresh' and not row.get('terrainUnverified')
+    )]:
+        if not isinstance(point, dict):
+            continue
+        count, total = point.get('open'), point.get('total')
+        if type(count) is not int or count <= 0:
+            continue
+        if total is not None and (type(total) is not int or count > total):
+            continue
+        try:
+            stamp = dt.datetime.fromisoformat(point['observedAt'])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not stamp.tzinfo or stamp > now or stamp.astimezone(EASTERN).date() != now.astimezone(EASTERN).date():
+            continue
+        if best is None or count > best['open']:
+            best = {key: point.get(key) for key in ('open','total','observedAt','provider')}
+    return best
+
+
 def main():
     resorts=json.loads((ROOT/'data/resorts.json').read_text())
     now=dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')
@@ -205,6 +235,9 @@ def main():
                 if isinstance(prior,dict):
                     retained={**prior, 'freshness':'stale', 'snapshotError':'Previous report retained after upstream feed failure'}
                     rows[id]=retained
+    # Capture source timestamps before merging. A newer lift-only observation
+    # must never re-date yesterday's trails.
+    observations = {rid: [row] for rid,row in rows.items()}
     # Add current public state-association observations (nonfatal if source unavailable).
     # The association pages supplement public XML: no API key or manual entry.
     association_added = False
@@ -214,6 +247,7 @@ def main():
         approved_ids = {r['id'] for r in resorts}
         for resort_id, report in secondary.items():
             if resort_id in approved_ids:
+                observations.setdefault(resort_id, []).append(report)
                 rows[resort_id] = merge_public_report(rows.get(resort_id), report)
                 association_added = True
         print(f'Association merged: {len(secondary)} reports; errors={secondary_errors}',flush=True)
@@ -226,6 +260,7 @@ def main():
         ny_rows,ny_errors = fetch_new_york_reports()
         for resort_id,report in ny_rows.items():
             if resort_id in approved_ids:
+                observations.setdefault(resort_id, []).append(report)
                 rows[resort_id] = merge_public_report(rows.get(resort_id),report)
                 association_added = True
         print(f'SKI NY merged: {len(ny_rows)} reports; errors={ny_errors}',flush=True)
@@ -237,6 +272,7 @@ def main():
         supplemental,supplement_errors=fetch_skicentral_reports()
         for resort_id,report in supplemental.items():
             if resort_id in approved_ids:
+                observations.setdefault(resort_id, []).append(report)
                 rows[resort_id]=merge_public_report(rows.get(resort_id),report)
                 association_added=True
         print(f'SkiCentral merged: {len(supplemental)} reports; errors={supplement_errors}',flush=True)
@@ -245,6 +281,12 @@ def main():
     if not rows or (len(errors)==len(jobs) and not association_added):
         # A fully failed source should not rewrite the snapshot timestamp as current.
         raise SystemExit('All matched feeds failed: prior snapshot unchanged')
+    collected = dt.datetime.now(dt.timezone.utc)
+    for rid, row in rows.items():
+        high = daily_trail_high(previous.get(rid) or {}, observations.get(rid, []), collected)
+        row.pop('dailyTrailHigh', None)
+        if high:
+            row['dailyTrailHigh'] = high
     terrain=sum(1 for x in rows.values() if x.get('trails',{}).get('open') is not None or x.get('lifts',{}).get('open') is not None)
     surface=sum(1 for x in rows.values() if x.get('surface') or x.get('snowConditions'))
     actionable=sum(1 for x in rows.values() if x.get('trails',{}).get('open') is not None or x.get('lifts',{}).get('open') is not None or x.get('surface') or x.get('snowConditions') or x.get('operational'))

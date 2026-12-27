@@ -119,6 +119,22 @@ class BrowserTests(unittest.TestCase):
    self.assertFalse(errors,errors)
   finally:ctx.close()
 
+ def test_closing_report_keeps_daily_high_on_mobile(self):
+  high=dict(open=31,total=97,observedAt=REPORT['observedAt'],provider='Test')
+  row=dict(REPORT,trails=dict(open=0,total=97),dailyTrailHigh=high,operational='Closed')
+  page,ctx,errors=self.newpage(dict(GOOD_SNAPSHOT,reports={'cannon-mountain':row}),viewport={'width':390,'height':844})
+  try:
+   self.setup(page,['Skier A'])
+   card=page.locator('[data-resort="cannon-mountain"]')
+   card.get_by_text('31 / 97',exact=True).wait_for(timeout=5000)
+   self.assertIn('latest report · 0 / 97',card.inner_text().lower())
+   self.assertTrue(card.evaluate('(c)=>c.scrollWidth<=c.clientWidth+1'))
+   card.click()
+   self.assertIn('31 / 97',page.locator('#detailOverlay').inner_text())
+   self.assertFalse(errors,errors)
+  finally:
+   ctx.close()
+
  def test_missing_name_validation(self):
   page,ctx,errors=self.newpage(snapshot=None)
   try:

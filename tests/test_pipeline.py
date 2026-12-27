@@ -51,6 +51,39 @@ class TestPipeline(unittest.TestCase):
    self.assertEqual(result['failed'],1)
    self.assertEqual(result['reports']['jay-peak-resort']['trails']['open'],8)
    self.assertEqual(result['reports']['jay-peak-resort']['freshness'],'stale')
+ def test_two_collections_preserve_peak_in_snapshot(self):
+  tmp,root=self.temp_root()
+  blocked={name:None for name in ('association_reports','ny_reports','skicentral_reports')}
+  with tmp, patch.dict('sys.modules',blocked), patch.object(mod,'ROOT',root), contextlib.redirect_stdout(io.StringIO()):
+   for n in [31,0]:
+    def fake_read(url,*args,**kwargs):
+     if url==mod.DIR:return directory()
+     xml=doc(n)
+     xml.find('freshness/observed_at').text=mod.dt.datetime.now(mod.dt.timezone.utc).isoformat()
+     return xml
+    with patch.object(mod,'read',side_effect=fake_read):mod.main()
+    row=json.loads((root/'conditions.json').read_text())['reports']['cannon-mountain']
+    self.assertEqual(row['trails']['open'],n)
+    self.assertEqual(row['dailyTrailHigh']['open'],31)
+
+ def test_daily_high_survives_closing_and_resets_at_eastern_midnight(self):
+  now=mod.dt.datetime.fromisoformat('2026-12-27T02:00:00Z')
+  def report(n,stamp,**extra):
+   return dict({'trails':{'open':n,'total':97},'observedAt':stamp,'freshness':'fresh','provider':'Test'},**extra)
+  noon=report(31,'2026-12-26T12:00:00-05:00')
+  closing=report(0,'2026-12-26T16:00:00-05:00')
+  peak=mod.daily_trail_high({},[noon,closing],now)
+  self.assertEqual(peak['open'],31)
+  self.assertEqual(peak['observedAt'],noon['observedAt'])
+  old={'dailyTrailHigh':peak}
+  for rows in ([],[closing],[report(9,'2026-12-26T19:00:00-05:00')]):
+   self.assertEqual(mod.daily_trail_high(old,rows,now),peak)
+  self.assertEqual(mod.daily_trail_high(old,[report(40,'2026-12-27T01:00:00Z')],now)['open'],40)
+  self.assertIsNone(mod.daily_trail_high(old,[closing],now+mod.dt.timedelta(hours=3)))
+  self.assertEqual(closing['trails']['open'],0)
+  self.assertIsNone(mod.daily_trail_high({},[closing,report(11,None),report(33,'invalid'),
+   report(7,'2026-12-27T03:00:00Z'),report(99,noon['observedAt']),
+   dict(noon,freshness='stale'),dict(noon,terrainUnverified=True)],now))
  def test_total_failure_does_not_replace_last_snapshot(self):
   tmp,root=self.temp_root()
   with tmp:

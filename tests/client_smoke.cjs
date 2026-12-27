@@ -44,6 +44,13 @@ set("app.reportSnapshotUrl='https://test.example/conditions.json'; loadCondition
  assert.strictEqual(run("terrainFor(rby('cannon-mountain')).lifts.open"),4);
  assert.strictEqual(run("terrainFor(rby('cannon-mountain')).surface"),'Machine groomed');
  assert.ok(run('conditionsMessage').includes('1 terrain reports'));
+ // Daily highs never replace the latest report or survive a date change.
+ set("liveReports['cannon-mountain'].dailyTrailHigh={open:31,total:97,observedAt:new Date().toISOString()};liveReports['cannon-mountain'].trails.open=0");
+ const card=run("cardHTML(rby('cannon-mountain'))");
+ assert.ok(card.includes('31 / 97')&&card.includes('Latest report · 0 /'));
+ assert.strictEqual(run("terrainValue(rby('cannon-mountain'),'trails')"),0);
+ set("liveReports['cannon-mountain'].dailyTrailHigh.observedAt='2020-01-01T12:00:00Z'");
+ assert.ok(!run("cardHTML(rby('cannon-mountain'))").includes('31 / 97'));
  // Missing required name cannot commit a new crew.
  set('app=null');names[2].value='';elements.setupError.style.display='none';
  run('onSetup({preventDefault(){}})');
